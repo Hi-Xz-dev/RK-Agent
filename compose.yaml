@@ -28,6 +28,25 @@ services:
       timeout: 3s
       retries: 12
 
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: "${RK_MYSQL_ROOT_PASSWORD:-rk-local-root}"
+      MYSQL_DATABASE: rk_agent
+      MYSQL_USER: rk_agent
+      MYSQL_PASSWORD: "${RK_MYSQL_PASSWORD:-rk-local-docs}"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h 127.0.0.1 -u "$$MYSQL_USER"
+          "$$MYSQL_DATABASE" -e 'SELECT 1' >/dev/null
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
   agent: &agent
     image: golang:1.26.11-alpine
     working_dir: /workspace
@@ -38,20 +57,41 @@ services:
       RK_THINK: "${RK_THINK:-false}"
       RK_EMBED_URL: http://ollama:11434/api/embed
       RK_QDRANT_URL: http://qdrant:6333
+      RK_MYSQL_ADDR: mysql:3306
+      RK_MYSQL_USER: rk_agent
+      RK_MYSQL_PASSWORD: "${RK_MYSQL_PASSWORD:-rk-local-docs}"
+      RK_MYSQL_DATABASE: rk_agent
+      RK_PDF_DIR: /data/pdfs
+      RK_PDF_VISION_MODEL: "${RK_PDF_VISION_MODEL:-}"
+      RK_WEB_SEARCH_API_KEY: "${RK_WEB_SEARCH_API_KEY:-}"
       GOCACHE: /go-build-cache
     volumes:
       - .:/workspace:ro
       - go-build-cache:/go-build-cache
       - go-mod-cache:/go/pkg/mod
+      - pdf-files:/data/pdfs
     depends_on:
       ollama:
         condition: service_healthy
       qdrant:
         condition: service_healthy
 
+      mysql:
+        condition: service_healthy
+
   web:
     <<: *agent
+    image: rk-agent-web:local
+    build:
+      context: .
+      dockerfile: Dockerfile.web
     command: ["--serve"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-T", "4", "-O", "/dev/null", "http://127.0.0.1:8080/readyz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
     ports:
       - "${RK_WEB_BIND:-127.0.0.1}:${RK_WEB_PORT:-8090}:8080"
 
@@ -60,3 +100,5 @@ volumes:
   go-build-cache:
   qdrant-data:
   go-mod-cache:
+  mysql-data:
+  pdf-files:

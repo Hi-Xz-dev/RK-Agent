@@ -1,0 +1,1227 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RK-Agent · 知识库助手</title>
+<style>
+  :root {
+    font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: #19342d;
+    background: #edf0e8;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  button, select, textarea { font: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid #a56b24; outline-offset: 3px; }
+  [hidden] { display: none !important; }
+  .chat {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    height: 100dvh;
+    max-width: 980px;
+    margin-inline: auto;
+    border-inline: 1px solid #d5ddd2;
+    background: #f6f7f1;
+  }
+  .header, .composer {
+    padding-inline: clamp(16px, 5vw, 44px);
+    background: #fffef9;
+  }
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding-block: 15px;
+    border-bottom: 1px solid #dce2d6;
+  }
+  .avatar {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    background: #245641;
+    color: #f8fff4;
+    font-size: 12px;
+    font-weight: 750;
+    letter-spacing: .025em;
+  }
+  .header-actions { margin-left: auto; display: flex; gap: 6px; }
+  .header-actions button { white-space: nowrap; }
+  .documents-toggle, #pdf-submit, #documents-close {
+    padding: 8px 12px; border: 1px solid #c8d3c3; border-radius: 8px;
+    color: #245641; background: #fffef9;
+  }
+  #documents, #conversations, #literature { width: min(92vw, 480px); border: 1px solid #c8d3c3; border-radius: 14px; color: inherit; }
+  #documents::backdrop, #conversations::backdrop, #literature::backdrop { background: #19342d66; }
+  #documents h2, #conversations h2, #literature h2 { margin-top: 0; }
+  .screening-table { overflow-x: auto; margin-block: 12px; }
+  .screening-table table { border-collapse: collapse; width: 100%; min-width: 440px; }
+  .screening-table th, .screening-table td { padding: 6px; border-bottom: 1px solid #c8d3c3; text-align: left; vertical-align: top; }
+  .screening-table td { overflow-wrap: anywhere; }
+  #conversation-list { max-height: 50vh; overflow: auto; margin-block: 12px; padding: 0; list-style: none; }
+  #conversation-list li { display: flex; align-items: center; gap: 8px; margin-block: 6px; }
+  #conversation-list .conversation-name { min-width: 0; flex: 1; text-align: left; overflow-wrap: anywhere; }
+  #conversation-list [aria-current="true"] { background: #dcebd7; }
+  #conversation-list button { margin-top: 0; }
+  #history-warning { margin: 8px 0 0; }
+  #literature-form { display: grid; gap: 8px; }
+  #literature-form textarea { width: 100%; min-height: 46px; }
+  #literature-form select { width: 100%; }
+  #literature-form .subtitle { margin-bottom: 4px; }
+  #literature-form .workflow-actions { display: flex; gap: 8px; justify-content: flex-end; }
+  #literature-error, #template-status { margin: 0; }
+  .template-tools { display: grid; gap: 7px; margin: 0 0 12px; padding: 9px 10px; border: 1px solid #c8d3c3; border-radius: 8px; }
+  .template-tools .mode { margin: 0; }
+  .template-tools input { min-width: 0; padding: 5px 8px; font: inherit; }
+  .template-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  .template-actions button { margin: 0; }
+  #literature { max-height: 90dvh; overflow: auto; }
+
+  #pdf-upload { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  #pdf-input { max-width: 100%; }
+  #pdf-list { max-height: 45vh; overflow: auto; padding-left: 22px; overflow-wrap: anywhere; }
+  #pdf-list li { margin-block: 8px; }
+  .pdf-link { display: inline-block; margin-top: 6px; color: #245641; }
+  .header .avatar { width: 44px; height: 44px; font-size: 15px; }
+  h1 { margin: 0; font-size: 18px; line-height: 1.25; }
+  .subtitle { margin: 3px 0 0; color: #536a5e; font-size: 13px; }
+  .feed {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    padding: clamp(20px, 5vw, 42px) clamp(14px, 5vw, 44px);
+  }
+  .welcome {
+    max-width: 530px;
+    margin: clamp(20px, 11vh, 105px) auto 0;
+  }
+  .welcome h2 { margin: 0 0 17px; font-size: clamp(22px, 4vw, 32px); letter-spacing: -.035em; }
+  .examples { display: grid; gap: 8px; }
+  .examples button {
+    width: 100%;
+    text-align: left;
+    color: inherit;
+    background: #fffef9;
+    border: 1px solid #d5ded1;
+    border-radius: 11px;
+    padding: 11px 14px;
+    line-height: 1.5;
+  }
+  .examples button:hover { background: #e9f1e5; }
+  .messages { display: grid; gap: 16px; }
+  .message { display: flex; align-items: flex-start; gap: 10px; }
+  .message.user { justify-content: flex-end; }
+  .bubble {
+    min-width: 0;
+    max-width: min(82%, 640px);
+    padding: 12px 16px;
+    border: 1px solid #dce2d6;
+    border-radius: 4px 16px 16px 16px;
+    background: #fffef9;
+  }
+  .user .bubble {
+    max-width: min(82%, 570px);
+    background: #dcebd7;
+    border-color: #cddfc8;
+    border-radius: 16px 4px 16px 16px;
+  }
+  .message-text, .source-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; }
+  .source {
+    margin-top: 12px;
+    padding: 9px 12px;
+    border-radius: 9px;
+    background: #eef3e9;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  .source summary { cursor: pointer; font-weight: 650; }
+  .source-text { margin-top: 8px; }
+  .waiting { color: #556b5d; }
+  .waiting::after { content: "…"; }
+  .failed { color: #842c21; }
+  .retry {
+    display: block;
+    border: 1px solid #c6d4c3;
+    border-radius: 7px;
+    padding: 5px 10px;
+    background: #f2f6ee;
+    color: #28523f;
+    margin-top: 10px;
+  }
+  .composer {
+    border-top: 1px solid #dce2d6;
+    padding-top: 13px;
+    padding-bottom: max(13px, env(safe-area-inset-bottom));
+  }
+  .mode {
+    margin-bottom: 8px;
+    padding: 5px 9px;
+    border: 1px solid #c8d3c3;
+    border-radius: 8px;
+    color: #28523f;
+    background: #f5f7f0;
+  }
+  .tool-call { margin: 9px 0 0; color: #536a5e; font-size: 13px; }
+  .compose-row { display: flex; gap: 10px; align-items: end; }
+  textarea {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    min-height: 48px;
+    max-height: 120px;
+    padding: 11px 13px;
+    resize: vertical;
+    background: #f5f7f0;
+    color: inherit;
+    border: 1px solid #c8d3c3;
+    border-radius: 12px;
+    line-height: 1.5;
+  }
+  .send {
+    flex: none;
+    min-height: 48px;
+    padding: 0 19px;
+    border: 0;
+    border-radius: 12px;
+    color: white;
+    background: #245641;
+    font-weight: 660;
+  }
+  .send:hover:enabled { background: #1c4433; }
+  .send:disabled, .retry:disabled { opacity: .55; cursor: default; }
+  .task-progress { margin: 8px 0; padding-inline-start: 1.35em; color: #536a5e; font-size: 13px; }
+  .shortcut { margin: 7px 0 0; color: #536a5e; font-size: 12px; }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  @media (max-width: 560px) {
+    .chat { border: 0; }
+    .header { padding-block: 12px; gap: 8px; }
+    .header-actions button { padding-inline: 7px; }
+    .welcome { margin-top: 12px; }
+    .bubble { max-width: calc(100% - 46px); padding: 10px 12px; }
+    .feed { scrollbar-gutter: auto; }
+    .shortcut { display: none; }
+  }
+</style>
+</head>
+<body>
+<main class="chat">
+  <header class="header">
+    <div class="avatar" aria-hidden="true">RK</div>
+    <div>
+      <h1>RK-Agent</h1>
+      <p class="subtitle">知识库助手</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" id="new-conversation" class="documents-toggle">新对话</button>
+      <button type="button" id="conversations-open" class="documents-toggle">历史</button>
+      <button type="button" id="documents-open" class="documents-toggle">文档</button>
+    </div>
+  </header>
+  <dialog id="documents" aria-labelledby="documents-title">
+    <h2 id="documents-title">PDF 文档</h2>
+    <form id="pdf-upload">
+      <label for="pdf-input">选择 PDF</label>
+      <input id="pdf-input" name="pdf" type="file" accept=".pdf,application/pdf" required>
+      <button id="pdf-submit" type="submit">上传并入库</button>
+      <button id="pdf-cancel-update" type="button" hidden>取消更新</button>
+    </form>
+    <p id="pdf-status" aria-live="polite"></p>
+    <ul id="pdf-list" aria-label="已上传文档"></ul>
+    <form method="dialog"><button id="documents-close">关闭</button></form>
+  </dialog>
+  <dialog id="conversations" aria-labelledby="conversations-title">
+    <h2 id="conversations-title">历史对话</h2>
+    <p class="subtitle" id="conversation-note">聊天记录保存在当前浏览器，新对话的追问记忆可由服务端保存。</p>
+    <ul id="conversation-list" aria-label="会话列表"></ul>
+    <form method="dialog"><button class="documents-toggle">关闭</button></form>
+  </dialog>
+  <dialog id="literature" aria-labelledby="literature-title">
+    <h2 id="literature-title">论文对照</h2>
+    <fieldset class="template-tools">
+      <legend>工作流模板</legend>
+      <label for="workflow-template">载入模板</label>
+      <select class="mode" id="workflow-template"><option value="">不使用模板</option></select>
+      <label for="workflow-template-name">模板名称</label>
+      <input id="workflow-template-name" maxlength="60">
+      <div class="template-actions">
+        <button class="retry" id="workflow-template-save" type="button">保存为新模板</button>
+        <button class="retry" id="workflow-template-update" type="button" disabled>更新模板</button>
+        <button class="retry" id="workflow-template-delete" type="button" disabled>删除模板</button>
+      </div>
+      <p class="subtitle" id="template-status" role="status"></p>
+    </fieldset>
+    <form id="literature-form">
+      <label for="literature-document">内部资料范围</label>
+      <select id="literature-document" class="mode"><option value="">全部知识库</option></select>
+      <label for="literature-internal">内部问题</label>
+      <textarea id="literature-internal" required maxlength="1000" rows="2"></textarea>
+      <label for="literature-topic">公开检索主题</label>
+      <textarea id="literature-topic" maxlength="200" rows="1"></textarea>
+      <label for="literature-dois">或填写一至两个 DOI</label>
+      <textarea id="literature-dois" maxlength="540" rows="1" aria-describedby="literature-public-note"></textarea>
+      <p id="literature-public-note" class="subtitle">主题与 DOI 二选一。只有这两个公开栏用于联网查询。多个 DOI 用逗号或换行分隔。</p>
+      <label for="literature-goal">任务目标（可选）</label>
+      <textarea id="literature-goal" maxlength="700" rows="1" placeholder="例如：比较预测方法并给出排班建议"></textarea>
+      <p id="literature-error" class="failed" role="alert"></p>
+      <div class="workflow-actions">
+        <button id="literature-cancel" class="documents-toggle" type="button">取消</button>
+        <button class="send" type="submit">开始对照</button>
+      </div>
+    </form>
+  </dialog>
+  <section class="feed" id="feed" aria-label="对话消息" tabindex="0">
+    <section class="welcome" id="welcome" aria-labelledby="welcome-title">
+      <h2 id="welcome-title">想查什么？</h2>
+      <div class="examples">
+        <button type="button">员工用餐时买一个经典蟹堡能打几折？</button>
+        <button type="button">经典套餐换双层蟹堡、薯条换沙拉，一共多少钱？</button>
+        <button type="button">周六晚上 21:50 还能下单吗？</button>
+        <button type="button" data-agent>筛选公开论文；主题：restaurant demand forecasting；纳入条件：使用历史销量预测餐厅需求</button>
+        <button type="button" data-agent>查知识库里经典蟹堡的员工价；再查公开论文 DOI 10.1007/s10068-025-01956-2 的摘要，它用了哪些数据？</button>
+      </div>
+    </section>
+    <div class="messages" id="messages" role="log" aria-label="聊天记录" aria-live="polite"></div>
+  </section>
+  <form class="composer" id="ask">
+    <label class="visually-hidden" for="mode">问答模式</label>
+    <select class="mode" id="mode" name="mode">
+      <option value="agent" selected>Agent（可追问）</option>
+      <option value="fast">快速问答（单轮）</option>
+    </select>
+    <label class="visually-hidden" for="document-scope">知识库检索范围</label>
+    <select class="mode" id="document-scope">
+      <option value="">全部知识库</option>
+    </select>
+    <button id="literature-open" class="mode" type="button">论文对照</button>
+    <label class="visually-hidden" for="question">输入消息</label>
+    <div class="compose-row">
+      <textarea id="question" name="question" rows="1" maxlength="2000" placeholder="输入消息…" required></textarea>
+      <button class="send" id="send" type="submit">发送</button>
+    </div>
+    <p id="history-warning" role="status" class="failed" hidden></p>
+    <p class="shortcut">Enter 发送 · Shift + Enter 换行</p>
+  </form>
+</main>
+<script src="/conversations.js"></script>
+<script src="/workflow-templates.js"></script>
+<script src="/report.js"></script>
+<script>
+  const form = document.querySelector('#ask');
+  const question = document.querySelector('#question');
+  const send = document.querySelector('#send');
+  const mode = document.querySelector('#mode');
+  const documentScope = document.querySelector('#document-scope');
+  const literatureDialog = document.querySelector('#literature');
+  const literatureForm = document.querySelector('#literature-form');
+  const literatureOpen = document.querySelector('#literature-open');
+  const literatureDocument = document.querySelector('#literature-document');
+  const literatureError = document.querySelector('#literature-error');
+  const templateSelect = document.querySelector('#workflow-template');
+  const templateName = document.querySelector('#workflow-template-name');
+  const templateStatus = document.querySelector('#template-status');
+  const templateUpdate = document.querySelector('#workflow-template-update');
+  const templateDelete = document.querySelector('#workflow-template-delete');
+  const feed = document.querySelector('#feed');
+  const messages = document.querySelector('#messages');
+  const conversations = window.RKConversations;
+  const conversationDialog = document.querySelector('#conversations');
+  const conversationList = document.querySelector('#conversation-list');
+  const newConversation = document.querySelector('#new-conversation');
+  const historyWarning = document.querySelector('#history-warning');
+  let activeConversation;
+  const documents = document.querySelector('#documents');
+  const upload = document.querySelector('#pdf-upload');
+  const uploadStatus = document.querySelector('#pdf-status');
+  const uploadButton = document.querySelector('#pdf-submit');
+  const documentList = document.querySelector('#pdf-list');
+  const cancelUpdate = document.querySelector('#pdf-cancel-update');
+  let updateDocument = null;
+
+  function selectUpdate(doc) {
+    updateDocument = doc;
+    upload.reset();
+    uploadButton.textContent = doc ? '上传新版' : '上传并入库';
+    cancelUpdate.hidden = !doc;
+    uploadStatus.textContent = doc ? '正在为 ' + doc.title + ' 选择新版 PDF。' : '';
+  }
+
+  cancelUpdate.addEventListener('click', () => selectUpdate(null));
+
+  function pdfLink(id, label, page) {
+    const link = document.createElement('a');
+    link.className = 'pdf-link';
+    link.href = '/api/documents/' + encodeURIComponent(id) + '/pdf' + (page ? '#page=' + page : '');
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.textContent = label;
+    return link;
+  }
+
+  function updateDocumentScope(list, selector = documentScope) {
+    const selected = selector.value;
+    const enabled = list.filter(doc => doc.current);
+    selector.replaceChildren(new Option('全部知识库', ''));
+    for (const doc of enabled) {
+      selector.add(new Option(doc.title + ' · v' + doc.version, doc.rootId || doc.id));
+    }
+    if (selected && !Array.from(selector.options).some(option => option.value === selected)) {
+      const unavailable = new Option('所选文档不可用，请切换', selected);
+      unavailable.dataset.unavailable = 'true';
+      selector.add(unavailable);
+    }
+    selector.value = selected;
+  }
+
+  async function refreshDocuments() {
+    const result = await fetch('/api/documents');
+    if (!result.ok) throw new Error('无法读取文档列表。');
+    const list = await result.json();
+    updateDocumentScope(list);
+    updateDocumentScope(list, literatureDocument);
+    const labels = { processing: '处理中', ready: '可查询', failed: '入库失败' };
+    documentList.replaceChildren(...list.map(doc => {
+      const item = document.createElement('li');
+      const label = doc.title + ' · v' + doc.version;
+      if (doc.status === 'ready') item.append(pdfLink(doc.id, label));
+      else item.append(label);
+      const state = doc.current ? '当前版本' : doc.status === 'ready' ? '历史版本' : labels[doc.status] || doc.status;
+      item.append(' · ' + (doc.archived ? (doc.latest ? '已归档' : '已归档 · ' + state) : state));
+      if (doc.current) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = '上传新版';
+        button.style.marginLeft = '8px';
+        button.addEventListener('click', () => {
+          if (uploadButton.disabled) return;
+          selectUpdate(doc);
+          document.querySelector('#pdf-input').focus();
+        });
+        item.append(button);
+      }
+      if (doc.latest) {
+        const archive = document.createElement('button');
+        archive.type = 'button';
+        archive.textContent = doc.archived ? '恢复检索' : '归档';
+        archive.style.marginLeft = '8px';
+        archive.addEventListener('click', async () => {
+          if (uploadButton.disabled) return;
+          archive.disabled = true;
+          uploadButton.disabled = true;
+          try {
+            const action = doc.archived ? 'restore' : 'archive';
+            const response = await fetch('/api/documents/' + encodeURIComponent(doc.id) + '/' + action, {
+              method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
+            });
+            if (!response.ok) throw new Error((await response.text()).trim());
+            if (updateDocument?.id === doc.id) selectUpdate(null);
+            uploadStatus.textContent = doc.archived ? '已恢复检索。' : '已归档，历史引用仍可打开。';
+            await refreshDocuments();
+          } catch (error) {
+            uploadStatus.textContent = error.message || '更新归档状态失败。';
+          } finally {
+            archive.disabled = false;
+            uploadButton.disabled = false;
+          }
+        });
+        item.append(archive);
+      }
+      return item;
+    }));
+  }
+
+  document.querySelector('#documents-open').addEventListener('click', async () => {
+    documents.showModal();
+    try {
+      await refreshDocuments();
+    } catch (error) {
+      uploadStatus.textContent = error.message;
+    }
+  });
+
+  upload.addEventListener('submit', async event => {
+    event.preventDefault();
+    uploadButton.disabled = true;
+    cancelUpdate.disabled = true;
+    uploadStatus.textContent = '正在提取正文并建立索引…';
+    try {
+      const endpoint = updateDocument
+        ? '/api/documents/' + encodeURIComponent(updateDocument.id) + '/versions'
+        : '/api/documents';
+      const result = await fetch(endpoint, { method: 'POST', body: new FormData(upload) });
+      if (!result.ok) throw new Error((await result.text()).trim());
+      const doc = await result.json();
+      selectUpdate(null);
+      uploadStatus.textContent = 'v' + doc.version + ' 入库完成，已保存 ' + doc.chunks + ' 个片段。';
+    } catch (error) {
+      uploadStatus.textContent = error.message || '上传失败。';
+    } finally {
+      uploadButton.disabled = false;
+      cancelUpdate.disabled = false;
+      await refreshDocuments().catch(() => {});
+    }
+  });
+
+
+  for (const button of document.querySelectorAll('.examples button')) {
+    button.addEventListener('click', () => {
+      if (button.hasAttribute('data-agent')) mode.value = 'agent';
+      question.value = button.textContent;
+      question.focus();
+    });
+  }
+
+  question.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && event.keyCode !== 229) {
+      event.preventDefault();
+      form.requestSubmit();
+    }
+  });
+
+  function scrollToLatest() {
+    feed.scrollTop = feed.scrollHeight;
+  }
+
+  function nearLatest() {
+    return feed.scrollHeight - feed.scrollTop - feed.clientHeight < 80;
+  }
+
+  function renderText(element, text) {
+    const parts = text.split(/\*\*(.+?)\*\*/g);
+    element.replaceChildren(...parts.map((part, index) => {
+      if (index % 2 === 0) return document.createTextNode(part);
+      const bold = document.createElement('strong');
+      bold.textContent = part;
+      return bold;
+    }));
+  }
+
+  function addMessage(role, text) {
+    const message = document.createElement('article');
+    message.className = 'message ' + role;
+    message.setAttribute('aria-label', role === 'user' ? '你' : 'RK-Agent');
+
+    if (role === 'assistant') {
+      const avatar = document.createElement('span');
+      avatar.className = 'avatar';
+      avatar.setAttribute('aria-hidden', 'true');
+      avatar.textContent = 'RK';
+      message.append(avatar);
+    }
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    const body = document.createElement('p');
+    body.className = 'message-text';
+    body.textContent = text;
+    bubble.append(body);
+    message.append(bubble);
+    messages.append(message);
+    return { bubble, body };
+  }
+
+  function addSource(bubble, source, expanded) {
+    const details = document.createElement('details');
+    details.className = 'source';
+    details.open = Boolean(expanded);
+    const label = document.createElement('summary');
+    const version = source.documentId ? ' · v' + (source.version || 1) : '';
+    const recognition = source.ocr ? ' · OCR' : source.chart ? ' · 图表' : '';
+    label.textContent = '来源 · ' + source.paper + version + ' · 第 ' + source.page + ' 页' + recognition;
+    const excerpt = document.createElement('p');
+    excerpt.className = 'source-text';
+    renderText(excerpt, source.text || '');
+    details.append(label);
+    if (source.documentId) details.append(pdfLink(source.documentId, '打开原 PDF 第 ' + source.page + ' 页', source.page));
+    details.append(excerpt);
+    bubble.append(details);
+  }
+
+  function safeSourceURL(value) {
+    try {
+      const url = new URL(value);
+      return (url.protocol === 'https:' || url.protocol === 'http:') ? url.href : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function addDownload(bubble, label, filename, content, type) {
+    const download = document.createElement('button');
+    download.type = 'button';
+    download.className = 'retry';
+    download.textContent = label;
+    download.addEventListener('click', () => {
+      const url = URL.createObjectURL(new Blob([content], { type }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+    bubble.append(download);
+  }
+
+  function renderScreening(bubble, rows) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'screening-table';
+    const table = document.createElement('table');
+    table.createCaption().textContent = '文献筛选结果';
+    const headings = table.createTHead().insertRow();
+    for (const name of ['论文与 DOI', '判定', '理由与摘要原句']) {
+      const cell = document.createElement('th');
+      cell.scope = 'col';
+      cell.textContent = name;
+      headings.append(cell);
+    }
+    const body = table.createTBody();
+    const statuses = new Map([['included', '纳入'], ['excluded', '排除'], ['pending', '待核实']]);
+    for (const row of rows) {
+      const line = body.insertRow();
+      const paper = line.insertCell();
+      paper.textContent = row.title || '题名待核实';
+      const doi = typeof row.doi === 'string' ? row.doi : '';
+      if (/^10\.\d{4,9}\/\S+$/.test(doi)) {
+        const link = document.createElement('a');
+        link.href = 'https://doi.org/' + encodeURIComponent(doi).replace('%2F', '/');
+        link.textContent = doi;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        paper.append(document.createElement('br'), link);
+      }
+      line.insertCell().textContent = statuses.get(row.status) ?? '待核实';
+      const basis = line.insertCell();
+      basis.textContent = row.reason;
+      if (row.evidence) {
+        const quote = document.createElement('blockquote');
+        quote.textContent = row.evidence;
+        basis.append(quote);
+      }
+    }
+    wrapper.append(table);
+    bubble.append(wrapper);
+  }
+
+  function addCitationDownload(bubble, citation) {
+    const filename = citation.filename === 'references.bib' ? 'references.bib' : 'reference.bib';
+    addDownload(bubble, '下载 BibTeX', filename, citation.content, 'application/x-bibtex;charset=utf-8');
+  }
+
+  function addScreeningRetry(reply, data, conversation, turn) {
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'retry';
+    retry.textContent = '仅重试导出 BibTeX';
+    const notice = document.createElement('p');
+    notice.className = 'tool-call';
+    notice.setAttribute('role', 'status');
+    retry.addEventListener('click', async () => {
+      retry.disabled = true;
+      notice.textContent = '正在从筛选快照导出。';
+      try {
+        const token = conversations.memory(conversation.id);
+        if (!token) throw new Error('当前浏览器没有此会话的恢复凭证。');
+        const response = await fetch('/api/screening/export', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({token, turnId: turn.id}),
+        });
+        if (!response.ok) throw new Error((await response.text()).trim());
+        const recovered = await response.json();
+        if (typeof recovered.citation?.content !== 'string' || !recovered.citation.content) {
+          throw new Error('服务未返回可下载的引文。');
+        }
+        data.citation = recovered.citation;
+        delete data.screeningExportRetry;
+        data.answer = data.answer.replace(' 文献表已保留，BibTeX 暂时无法生成。', ' BibTeX 已生成。');
+        const stage = reply.bubble.querySelector('[data-step="screen_export"]');
+        if (stage) {
+          stage.dataset.status = 'finished';
+          stage.textContent = '导出纳入文献 · 已完成';
+        }
+        renderText(reply.body, data.answer);
+        addCitationDownload(reply.bubble, data.citation);
+        saveConversationTurn(conversation, turn);
+        notice.textContent = '已从保存的筛选结果生成引文。';
+        retry.remove();
+      } catch (failure) {
+        notice.textContent = failure.message || '导出失败，请重试。';
+        retry.disabled = false;
+      }
+    });
+    reply.bubble.append(retry, notice);
+  }
+
+  function renderAnswer(reply, data, conversation, turn) {
+    if (typeof data.plan?.label === 'string' && !reply.bubble.querySelector('[data-step="plan"]')) {
+      const savedPlan = document.createElement('p');
+      savedPlan.className = 'tool-call';
+      savedPlan.textContent = '执行计划 · ' + data.plan.label;
+      reply.bubble.prepend(savedPlan);
+    }
+    reply.body.className = 'message-text';
+    renderText(reply.body, data.answer);
+    if (Array.isArray(data.tools) && data.tools.length) {
+      const tools = document.createElement('p');
+      tools.className = 'tool-call';
+      tools.textContent = '已调用工具 · ' + data.tools.join(' → ');
+      reply.bubble.append(tools);
+    }
+    if (Array.isArray(data.screening) && data.screening.length) renderScreening(reply.bubble, data.screening);
+    if ((data.screeningReviewRetry || data.literatureRetry || data.researchRetry) && conversation && turn) {
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'retry';
+      retry.textContent = data.literatureRetry ? '继续论文对照' : data.researchRetry ? '继续双路任务' : '继续筛选';
+      retry.addEventListener('click', () => {
+        if (send.disabled) return;
+        reply.bubble.replaceChildren(reply.body);
+        requestAnswer(conversation, turn, reply);
+      });
+      reply.bubble.append(retry);
+    }
+    if (typeof data.citation?.content === 'string') {
+      addCitationDownload(reply.bubble, data.citation);
+    } else if (data.screeningExportRetry && conversation && turn) {
+      addScreeningRetry(reply, data, conversation, turn);
+    }
+    const report = window.RKReport?.markdown(data.report, window.location.origin);
+    if (report) {
+      addDownload(reply.bubble, '下载科研报告', 'research-report.md', report, 'text/markdown;charset=utf-8');
+    }
+    const sources = Array.isArray(data.sources) ? data.sources : (data.source ? [data.source] : []);
+    for (const source of sources.filter(item => item && typeof item.text === 'string')) addSource(reply.bubble, source, data.sourceOnly);
+    const publicSources = Array.isArray(data.webSources) ? data.webSources.filter(source => source && safeSourceURL(source.url)) : [];
+    const availableDOIs = new Set(publicSources.filter(source => typeof source.doi === 'string' && source.doi).map(source => source.doi.toLowerCase()));
+    const selectCitations = !data.screening && !data.citation && availableDOIs.size > 1;
+    const selectedDOIs = new Map();
+    const exportSelection = document.createElement('button');
+    exportSelection.type = 'button';
+    exportSelection.className = 'retry';
+    exportSelection.disabled = true;
+    exportSelection.textContent = '导出所选 BibTeX';
+    function requestCitationExport(dois) {
+      if (send.disabled) return;
+      mode.value = 'agent';
+      documentScope.value = '';
+      question.value = '导出 DOI ' + dois.join('，') + ' 的 BibTeX';
+      form.requestSubmit();
+    }
+    exportSelection.addEventListener('click', () => requestCitationExport(Array.from(selectedDOIs.values())));
+    for (const source of publicSources) {
+      const details = document.createElement('details');
+      details.className = 'source';
+      const label = document.createElement('summary');
+      label.textContent = '公开来源 · ' + source.provider + ' · ' + source.title;
+      const link = document.createElement('a');
+      link.className = 'pdf-link';
+      link.href = safeSourceURL(source.url);
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = '查看公开来源';
+      const excerpt = document.createElement('p');
+      excerpt.className = 'source-text';
+      excerpt.textContent = source.snippet;
+      details.append(label, link, excerpt);
+      if (source.abstract) {
+        const abstract = document.createElement('p');
+        abstract.className = 'source-text';
+        abstract.textContent = '摘要 · ' + source.abstractProvider + '\n' + source.abstract;
+        details.append(abstract);
+      }
+      if (source.fullTextExcerpt) {
+        const body = document.createElement('p');
+        body.className = 'source-text';
+        body.textContent = '公开正文摘录 · PMC\n' + source.fullTextExcerpt;
+        details.append(body);
+      }
+      const openURL = safeSourceURL(source.openUrl);
+      if (openURL) {
+        const fullText = document.createElement('a');
+        fullText.className = 'pdf-link';
+        fullText.href = openURL;
+        fullText.target = '_blank';
+        fullText.rel = 'noopener noreferrer';
+        fullText.textContent = '打开公开全文';
+        details.append(fullText);
+      }
+      if (typeof source.doi === 'string' && source.doi && selectCitations) {
+        const key = source.doi.toLowerCase();
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        const selection = document.createElement('label');
+        selection.append(checkbox, ' 选择此论文');
+        checkbox.setAttribute('aria-label', '选择 ' + source.title);
+        checkbox.addEventListener('change', () => {
+          if (checkbox.checked) selectedDOIs.set(key, source.doi);
+          else selectedDOIs.delete(key);
+          exportSelection.disabled = selectedDOIs.size === 0;
+          exportSelection.textContent = '导出所选 BibTeX（' + selectedDOIs.size + ' 篇）';
+        });
+        details.append(selection);
+      } else if (typeof source.doi === 'string' && source.doi && !data.citation && !data.screening) {
+        const exportButton = document.createElement('button');
+        exportButton.type = 'button';
+        exportButton.className = 'retry';
+        exportButton.textContent = '导出 BibTeX';
+        exportButton.addEventListener('click', () => {
+          requestCitationExport([source.doi]);
+        });
+        details.append(exportButton);
+      }
+      reply.bubble.append(details);
+    }
+  }
+
+  function conversationHistory(conversation, turn) {
+    if (turn.mode !== 'agent') return undefined;
+    return conversation.turns.slice(0, conversation.turns.indexOf(turn)).filter(previous =>
+      typeof previous.result?.answer === 'string' && previous.result.answer
+    ).filter(previous => previous.documentId === turn.documentId).slice(-3).map(previous => ({
+      question: (typeof previous.result.resolvedQuestion === 'string' && previous.result.resolvedQuestion || previous.question).slice(0, 2000),
+      answer: previous.result.answer.slice(0, 2000),
+    }));
+  }
+
+  function saveConversationTurn(conversation, turn) {
+    try {
+      const saved = conversations.saveTurn(conversation.id, turn, !conversation.saved);
+      if (saved) {
+        conversation.saved = true;
+        try { conversations.select(conversation.id); } catch {}
+      }
+      historyWarning.hidden = saved;
+      if (!saved) historyWarning.textContent = '该对话已在另一个页面删除，本次回答只保留在当前页面。';
+    } catch {
+      historyWarning.textContent = '浏览器暂时无法保存对话，当前页面仍可继续使用。';
+      historyWarning.hidden = false;
+    }
+  }
+
+  function showConversation(record) {
+    activeConversation = record ? { ...record, saved: true } : { id: conversations.newID(), turns: [], saved: false };
+    try { conversations.select(record?.id ?? ''); } catch {}
+    messages.replaceChildren();
+    historyWarning.hidden = true;
+    question.value = '';
+    document.querySelector('#welcome').hidden = activeConversation.turns.length > 0;
+    const lastSelection = activeConversation.turns.at(-1)?.documentId;
+    if (lastSelection && !Array.from(documentScope.options).some(option => option.value === String(lastSelection))) {
+      documentScope.add(new Option('已保存的文档范围', lastSelection));
+    }
+    documentScope.value = lastSelection ? String(lastSelection) : '';
+    for (const turn of activeConversation.turns) {
+      addMessage('user', turn.question);
+      const reply = addMessage('assistant', '');
+      if (typeof turn.result?.answer === 'string') {
+        renderAnswer(reply, turn.result, activeConversation, turn);
+        showRequestReference(reply, turn.requestID);
+      } else {
+        renderFailure(activeConversation, turn, reply, turn.error || '上次请求未完成，可以重试。');
+      }
+    }
+    if (activeConversation.turns.length) mode.value = activeConversation.turns.at(-1).mode;
+    scrollToLatest();
+  }
+
+  function showConversationList() {
+    conversationList.replaceChildren();
+    let records;
+    try {
+      records = conversations.list();
+    } catch {
+      conversationList.append('浏览器暂时无法读取历史。');
+      return;
+    }
+    if (records.length === 0) {
+      conversationList.append('还没有已保存的对话。');
+      return;
+    }
+    for (const record of records) {
+      const row = document.createElement('li');
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'retry conversation-name';
+      open.textContent = record.turns[0].question.slice(0, 75);
+      if (record.id === activeConversation.id) open.setAttribute('aria-current', 'true');
+      open.addEventListener('click', () => {
+        showConversation(record);
+        conversationDialog.close();
+        question.focus();
+      });
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'retry';
+      remove.textContent = '删除';
+      remove.setAttribute('aria-label', '删除对话：' + open.textContent);
+      remove.addEventListener('click', async () => {
+        if (!window.confirm('删除这条对话及其服务端记忆？')) return;
+        remove.disabled = true;
+        try {
+          const token = conversations.memory(record.id);
+          if (token) {
+            const response = await fetch('/api/memory/delete', {
+              method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({token}),
+            });
+            if (!response.ok) throw new Error('memory delete failed');
+          }
+          conversations.remove(record.id);
+          if (record.id === activeConversation.id) showConversation(null);
+          showConversationList();
+        } catch {
+          row.append('删除失败，请重试。');
+          remove.disabled = false;
+        }
+      });
+      row.append(open, remove);
+      conversationList.append(row);
+    }
+  }
+
+  function showRequestReference(reply, id) {
+    if (!id) return;
+    const reference = document.createElement('p');
+    reference.className = 'tool-call request-reference';
+    reference.textContent = '请求编号 · ' + id;
+    reply.bubble.append(reference);
+  }
+
+  function renderFailure(conversation, turn, reply, message) {
+    reply.body.className = 'message-text failed';
+    reply.body.textContent = message;
+    showRequestReference(reply, turn.requestID);
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'retry';
+    retry.textContent = '重试';
+    retry.addEventListener('click', () => {
+      if (send.disabled) return;
+      retry.remove();
+      requestAnswer(conversation, turn, reply);
+    });
+    reply.bubble.append(retry);
+  }
+
+  async function readAnswer(response, onProgress) {
+    if (!response.headers.get('content-type')?.startsWith('application/x-ndjson')) {
+      return response.json();
+    }
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buffer = '';
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) throw new Error('任务连接中断，请重试。');
+        buffer += value;
+        let newline;
+        while ((newline = buffer.indexOf('\n')) !== -1) {
+          const event = JSON.parse(buffer.slice(0, newline));
+          buffer = buffer.slice(newline + 1);
+          if (event.progress) onProgress(event.progress);
+          if (event.error) throw new Error(event.error);
+          if (event.result) return event.result;
+        }
+      }
+    } finally {
+      await reader.cancel().catch(() => {});
+      reader.releaseLock();
+    }
+  }
+
+  async function requestMemory(conversation, turn) {
+    try {
+      let token = conversations.memory(conversation.id);
+      // Existing browser conversations continue to use their original history.
+      if (!token && !conversation.turns.some(previous => previous !== turn && previous.result?.answer)) {
+        const response = await fetch('/api/memory/session', {
+          method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}',
+          signal: AbortSignal.timeout(3000),
+        });
+        if (response.ok) {
+          const session = await response.json();
+          token = conversations.memory(conversation.id);
+          if (!token && conversations.setMemory(conversation.id, session.token)) token = session.token;
+        }
+      }
+      if (token) return {token, turnId: turn.id, startedAt: turn.startedAt};
+    } catch {
+      // Keep browser history usable when memory is unavailable.
+    }
+  }
+
+  async function requestAnswer(conversation, turn, reply) {
+    const selectedMode = turn.mode;
+    const history = turn.literature ? undefined : conversationHistory(conversation, turn);
+    delete turn.error;
+    delete turn.requestID;
+    saveConversationTurn(conversation, turn);
+    send.disabled = true;
+    literatureOpen.disabled = true;
+    newConversation.disabled = true;
+    document.querySelector('#conversations-open').disabled = true;
+    reply.body.textContent = selectedMode === 'agent' ? 'Agent 正在处理' : '正在查找资料';
+    reply.body.className = 'message-text waiting';
+    reply.body.setAttribute('aria-busy', 'true');
+    reply.bubble.querySelector('.task-progress')?.remove();
+    reply.bubble.querySelector('.request-reference')?.remove();
+    let requestID;
+    const steps = new Map();
+    const progress = document.createElement('ol');
+    progress.className = 'task-progress';
+    progress.setAttribute('aria-label', '科研任务进度');
+    progress.setAttribute('aria-live', 'polite');
+    const stepLabels = { public: '查公开资料', internal: '查知识库', synthesis: '综合两类证据', comparison: '对照两篇论文', paper_review: '复核摘要原句', recommendation_review: '复核行动建议', citation_lookup: '核对论文元数据', citation_export: '生成 BibTeX', screen_lookup: '检索候选论文', screen_review: '核对摘要与纳入条件', screen_export: '导出纳入文献', conversation_memory: '保存会话记忆' };
+    const statusLabels = {
+      pending: '等待', running: '执行中', completed: '已取得来源',
+      no_sources: '缺少可引用来源', no_included: '没有符合条件的论文', review_incomplete: '筛选未完成，可继续', failed: '执行失败',
+      finished: '已完成', skipped: '资料不足，已跳过', unverified: '数字校验未通过', chart_unverified: '图表读数未通过校验',
+      disabled: '已暂停', timeout: '请求超时', canceled: '已取消',
+      incomplete: '报告校验未通过', claim_unverified: '归纳未通过复核', recommendation_unverified: '建议缺少可核对依据', repairing: '重选原句', partial: '部分论文可导出', selection_needed: '请选择论文', write_failed: '暂未保存',
+    };
+    function updateProgress({ step, status, detail }) {
+      const follow = nearLatest();
+      if (!progress.isConnected) reply.bubble.prepend(progress);
+      if (!steps.has(step)) {
+        const item = document.createElement('li');
+        item.dataset.step = step;
+        steps.set(step, item);
+        progress.append(item);
+      }
+      const item = steps.get(step);
+      item.dataset.status = status;
+      item.textContent = step === 'plan'
+        ? '执行计划 · ' + detail
+        : stepLabels[step] + ' · ' + statusLabels[status];
+      if (follow) scrollToLatest();
+    }
+    try {
+      const memory = await requestMemory(conversation, turn);
+      const result = await fetch('/api/ask', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': selectedMode === 'agent' ? 'application/x-ndjson' : 'application/json',
+        },
+        body: JSON.stringify({ question: turn.question, mode: selectedMode, history, documentId: turn.documentId, literature: turn.literature, memory }),
+      });
+      requestID = result.headers.get('X-Request-ID');
+      if (!result.ok) throw new Error((await result.text()).trim());
+      const data = await readAnswer(result, updateProgress);
+      if (typeof data?.answer !== 'string') throw new Error('问答服务返回了无法读取的结果。');
+      turn.result = data;
+      const follow = nearLatest();
+      renderAnswer(reply, data, conversation, turn);
+      const attention = ['failed', 'timeout', 'canceled', 'unverified', 'chart_unverified', 'disabled', 'incomplete', 'claim_unverified', 'recommendation_unverified'];
+      if (data.sourceOnly || Array.from(steps.values()).some(item => attention.includes(item.dataset.status))) {
+        turn.requestID = requestID;
+        showRequestReference(reply, requestID);
+      }
+      saveConversationTurn(conversation, turn);
+      const memoryStatus = result.headers.get('X-Conversation-Memory');
+      if (memoryStatus === 'unavailable' || memoryStatus === 'write_failed' ||
+          steps.get('conversation_memory')?.dataset.status === 'write_failed') {
+        historyWarning.textContent = '服务端记忆暂未更新，本次回答保存在当前浏览器。';
+        historyWarning.hidden = false;
+      }
+      if (follow) scrollToLatest();
+    } catch (failure) {
+      const follow = nearLatest();
+      for (const [step, item] of steps) {
+        if (item.dataset.status === 'pending' || item.dataset.status === 'running') {
+          item.textContent = stepLabels[step] + ' · 已中断';
+        }
+      }
+      turn.error = failure instanceof TypeError ? '无法连接问答服务。' : (failure.message || '发送失败，请稍后重试。');
+      turn.requestID = requestID;
+      renderFailure(conversation, turn, reply, turn.error);
+      saveConversationTurn(conversation, turn);
+      if (follow) scrollToLatest();
+    } finally {
+      send.disabled = false;
+      literatureOpen.disabled = false;
+      newConversation.disabled = false;
+      document.querySelector('#conversations-open').disabled = false;
+      reply.body.removeAttribute('aria-busy');
+    }
+  }
+
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const text = question.value.trim();
+    if (!text || send.disabled) return;
+    document.querySelector('#welcome').hidden = true;
+    const turn = {
+      id: conversations.newID(), question: text, mode: mode.value, startedAt: Date.now(),
+      documentId: Number(documentScope.value) || undefined,
+    };
+    question.value = '';
+    submitTurn(turn);
+  });
+
+  function submitTurn(turn) {
+    document.querySelector('#welcome').hidden = true;
+    activeConversation.turns.push(turn);
+    addMessage('user', turn.question);
+    const reply = addMessage('assistant', '');
+    question.focus();
+    requestAnswer(activeConversation, turn, reply);
+    scrollToLatest();
+  }
+
+  function literatureInput() {
+    const read = selector => document.querySelector(selector).value.trim();
+    return {
+      internalQuestion: read('#literature-internal'),
+      publicTopic: read('#literature-topic'),
+      dois: read('#literature-dois').split(/[、，,\s]+/).filter(Boolean),
+      goal: read('#literature-goal'),
+    };
+  }
+
+  function validateLiteratureInput(input) {
+    if (!input.internalQuestion) return '请填写内部问题。';
+    if (Boolean(input.publicTopic) === Boolean(input.dois.length) || input.dois.length > 2) {
+      return '请填写一个公开主题，或一至两个 DOI。';
+    }
+    const dois = input.dois.map(doi => doi.replace(/^https?:\/\/doi\.org\//i, '').toLowerCase());
+    if (dois.some(doi => !/^10\.[0-9]{4,9}\/[-._;()/:a-z0-9]+$/.test(doi)) ||
+        new Set(dois).size !== dois.length) {
+      return '请填写完整且不重复的 DOI。';
+    }
+    if (literatureDocument.selectedOptions[0]?.dataset.unavailable) {
+      return '所选文档当前不可用，请恢复它或手动选择其他范围。';
+    }
+    return '';
+  }
+
+  function refreshTemplates(id = '') {
+    templateSelect.replaceChildren(new Option('不使用模板', ''));
+    for (const item of window.RKWorkflowTemplates.list()) {
+      templateSelect.add(new Option(item.name, item.id));
+    }
+    templateSelect.value = id;
+    templateUpdate.disabled = templateDelete.disabled = !templateSelect.value;
+  }
+
+  templateSelect.addEventListener('change', () => {
+    const id = templateSelect.value;
+    templateUpdate.disabled = templateDelete.disabled = !id;
+    if (!id) {
+      templateName.value = '';
+      templateStatus.textContent = '';
+      return;
+    }
+    try {
+      const item = window.RKWorkflowTemplates.read(id);
+      if (!item) {
+        refreshTemplates();
+        templateStatus.textContent = '此模板已不可用。';
+        return;
+      }
+      templateName.value = item.name;
+      document.querySelector('#literature-internal').value = item.input.internalQuestion;
+      document.querySelector('#literature-topic').value = item.input.publicTopic;
+      document.querySelector('#literature-dois').value = item.input.dois.join('、');
+      document.querySelector('#literature-goal').value = item.input.goal;
+      const scope = String(item.documentId || '');
+      if (!Array.from(literatureDocument.options).some(option => option.value === scope)) {
+        const unavailable = new Option('模板文档不可用，请切换', scope);
+        unavailable.dataset.unavailable = 'true';
+        literatureDocument.add(unavailable);
+      }
+      literatureDocument.value = scope;
+      literatureError.textContent = literatureDocument.selectedOptions[0]?.dataset.unavailable
+        ? '模板文档当前不可用，请恢复它或手动选择其他范围。' : '';
+      templateStatus.textContent = '已载入模板，核对后可开始对照。';
+    } catch {
+      templateStatus.textContent = '浏览器无法读取模板。';
+    }
+  });
+
+  function saveTemplate(id) {
+    const input = literatureInput();
+    const error = validateLiteratureInput(input);
+    literatureError.textContent = error;
+    if (error) return;
+    try {
+      const saved = window.RKWorkflowTemplates.save({
+        id, name: templateName.value, input, documentId: Number(literatureDocument.value) || undefined,
+      });
+      refreshTemplates(saved);
+      templateStatus.textContent = id ? '已更新模板。' : '已保存新模板。';
+    } catch (error) {
+      templateStatus.textContent = error.message || '浏览器无法保存模板。';
+    }
+  }
+
+  document.querySelector('#workflow-template-save').addEventListener('click', () => saveTemplate(''));
+  templateUpdate.addEventListener('click', () => saveTemplate(templateSelect.value));
+  templateDelete.addEventListener('click', () => {
+    if (!templateSelect.value) return;
+    try {
+      window.RKWorkflowTemplates.remove(templateSelect.value);
+      refreshTemplates();
+      templateName.value = '';
+      templateStatus.textContent = '已删除模板。';
+    } catch {
+      templateStatus.textContent = '浏览器无法删除模板。';
+    }
+  });
+
+  literatureOpen.addEventListener('click', () => {
+    if (send.disabled) return;
+    literatureError.textContent = '';
+    try { refreshTemplates(templateSelect.value); } catch { templateStatus.textContent = '浏览器无法读取模板。'; }
+    if (!templateSelect.value && Array.from(literatureDocument.options).some(option => option.value === documentScope.value)) {
+      literatureDocument.value = documentScope.value;
+    }
+    literatureDialog.showModal();
+    refreshDocuments().catch(() => {
+      literatureError.textContent = '无法刷新文档列表，仍可按全部知识库运行。';
+    });
+  });
+  document.querySelector('#literature-cancel').addEventListener('click', () => literatureDialog.close());
+  literatureForm.addEventListener('submit', event => {
+    event.preventDefault();
+    if (send.disabled) return;
+    const literature = literatureInput();
+    literatureError.textContent = validateLiteratureInput(literature);
+    if (literatureError.textContent) return;
+    const documentId = Number(literatureDocument.value) || undefined;
+    const scope = literatureDocument.selectedOptions[0].textContent;
+    const label = '论文对照 · ' + scope + '\n内部问题：' + literature.internalQuestion +
+      '\n公开检索：' + (literature.publicTopic || literature.dois.join('、')) +
+      (literature.goal ? '\n任务目标：' + literature.goal : '');
+    literatureDialog.close();
+    submitTurn({id: conversations.newID(), question: label, mode: 'agent', startedAt: Date.now(), documentId, literature});
+  });
+  newConversation.addEventListener('click', () => {
+    showConversation(null);
+    question.focus();
+  });
+  document.querySelector('#conversations-open').addEventListener('click', () => {
+    showConversationList();
+    conversationDialog.showModal();
+  });
+  try {
+    const id = conversations.active();
+    showConversation(id === null ? conversations.list()[0] : id ? conversations.read(id) : null);
+  } catch {
+    showConversation(null);
+  }
+  refreshDocuments().catch(() => {});
+</script>
+</body>
+</html>

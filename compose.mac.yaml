@@ -1,0 +1,20 @@
+x-native-ollama: &native-ollama
+  environment:
+    RK_MODEL: "${RK_MODEL:-qwen3:4b-instruct}"
+    RK_OLLAMA_URL: http://host.docker.internal:11534
+    RK_EMBED_URL: http://host.docker.internal:11534/api/embed
+  depends_on: !override
+    qdrant:
+      condition: service_healthy
+    mysql:
+      condition: service_healthy
+
+services:
+  ollama:
+    profiles: [docker-ollama]
+  agent:
+    <<: *native-ollama
+  web:
+    <<: *native-ollama
+    ports: !override
+      - "127.0.0.1:${RK_WEB_PORT:-8090}:8080"

@@ -1,0 +1,157 @@
+{
+  "restart": true,
+  "attempts": [
+    {
+      "phase": "lookup",
+      "requestId": "FETWZTTBWETT46PF4U5XF7N42L",
+      "steps": {
+        "plan": "dependent",
+        "internal": "completed",
+        "public": "completed",
+        "comparison": "pending"
+      },
+      "events": [
+        [
+          "plan",
+          "dependent"
+        ],
+        [
+          "internal",
+          "pending"
+        ],
+        [
+          "public",
+          "pending"
+        ],
+        [
+          "comparison",
+          "pending"
+        ],
+        [
+          "internal",
+          "running"
+        ],
+        [
+          "internal",
+          "completed"
+        ],
+        [
+          "public",
+          "running"
+        ],
+        [
+          "public",
+          "completed"
+        ]
+      ]
+    },
+    {
+      "phase": "resume",
+      "requestId": "HP4LAD2MIW25RCQWASWYO7MCOH",
+      "steps": {
+        "plan": "dependent",
+        "internal": "completed",
+        "public": "completed",
+        "comparison": "finished",
+        "paper_review": "finished",
+        "recommendation_review": "finished"
+      },
+      "events": [
+        [
+          "plan",
+          "dependent"
+        ],
+        [
+          "internal",
+          "pending"
+        ],
+        [
+          "public",
+          "pending"
+        ],
+        [
+          "comparison",
+          "pending"
+        ],
+        [
+          "internal",
+          "running"
+        ],
+        [
+          "internal",
+          "completed"
+        ],
+        [
+          "public",
+          "running"
+        ],
+        [
+          "public",
+          "completed"
+        ],
+        [
+          "comparison",
+          "running"
+        ],
+        [
+          "comparison",
+          "finished"
+        ],
+        [
+          "paper_review",
+          "running"
+        ],
+        [
+          "paper_review",
+          "finished"
+        ],
+        [
+          "recommendation_review",
+          "running"
+        ],
+        [
+          "recommendation_review",
+          "finished"
+        ]
+      ],
+      "checkpointLogs": [
+        "web-1  | 2026/12/23 06:25:29 INFO ask_stage request_id=HP4LAD2MIW25RCQWASWYO7MCOH stage=literature_internal_checkpoint status=restored duration_ms=1",
+        "web-1  | 2026/12/23 06:25:29 INFO ask_stage request_id=HP4LAD2MIW25RCQWASWYO7MCOH stage=internal status=completed duration_ms=1",
+        "web-1  | 2026/12/23 06:25:29 INFO ask_stage request_id=HP4LAD2MIW25RCQWASWYO7MCOH stage=literature_public_checkpoint status=restored duration_ms=0",
+        "web-1  | 2026/12/23 06:25:29 INFO ask_stage request_id=HP4LAD2MIW25RCQWASWYO7MCOH stage=public status=completed duration_ms=0",
+        "web-1  | 2026/12/23 06:25:49 INFO ask_stage request_id=HP4LAD2MIW25RCQWASWYO7MCOH stage=comparison status=finished duration_ms=19603",
+        "web-1  | 2026/12/23 06:25:51 INFO ask_stage request_id=HP4LAD2MIW25RCQWASWYO7MCOH stage=paper_review status=finished duration_ms=1850",
+        "web-1  | 2026/12/23 06:26:00 INFO ask_stage request_id=HP4LAD2MIW25RCQWASWYO7MCOH stage=recommendation_review status=finished duration_ms=9470",
+        "web-1  | 2026/12/23 06:26:00 INFO ask_stage request_id=HP4LAD2MIW25RCQWASWYO7MCOH stage=ask status=completed duration_ms=30947"
+      ]
+    }
+  ],
+  "v1": {
+    "version": 1,
+    "documentId": 13,
+    "page": 1,
+    "lastOrder": "21:35"
+  },
+  "v2": {
+    "version": 2,
+    "documentId": 14,
+    "page": 1,
+    "lastOrder": "21:30"
+  },
+  "checks": {
+    "柜台 17–20 时、108 笔": true,
+    "取餐柜 20–22 时、74 笔": true,
+    "引用临港店手册第 3 页图表": true,
+    "行动建议完成复核且逐条绑定已引用来源": true,
+    "内部证据先于公开检索": true,
+    "对照完成后进入原句复核": true,
+    "复核通过并交付建议": true,
+    "引用两篇指定论文": true,
+    "四条数据和方法原句可回溯": true
+  },
+  "passed": true,
+  "cleanup": {
+    "sessionDeleted": true,
+    "documentArchived": true
+  }
+}
